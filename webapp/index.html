@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SendFlow</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg0:#04050a; --bg1:#080a11; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.085);
+  --bd:rgba(255,255,255,.10); --tx:#f2f4fa; --mut:#868fa3; --acc:#5b8cff; --acc2:#9d5bff;
+  --ok:#37d39b; --warn:#ffcf5c; --err:#ff6b81;
+  --line:rgba(255,255,255,.06); --glass:22px; --sat:160%;
+  --nav-bg:rgba(12,15,22,.60); --shadow:0 8px 30px rgba(0,0,0,.28);
+  --grad1:rgba(160,107,255,.20); --grad2:rgba(109,139,255,.20);
+}
+body.light{
+  --bg0:#eef1f8; --bg1:#dde4f2; --card:rgba(255,255,255,.55); --card2:rgba(255,255,255,.72);
+  --bd:rgba(20,30,60,.10); --tx:#0e1424; --mut:#5b6478; --acc:#3b6dff; --acc2:#8a4dff;
+  --ok:#11a06e; --warn:#c98a00; --err:#e0445c;
+  --line:rgba(20,30,60,.09);
+  --nav-bg:rgba(255,255,255,.60); --shadow:0 10px 30px rgba(60,80,140,.16);
+  --grad1:rgba(138,77,255,.20); --grad2:rgba(59,109,255,.20);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  color:var(--tx); background:
+    radial-gradient(1100px 600px at 80% -10%, var(--grad1), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, var(--grad2), transparent 55%),
+    linear-gradient(180deg,var(--bg0),var(--bg1));
+  background-attachment:fixed;
+  min-height:100vh; padding:14px 14px 96px;
+}
+.h{display:flex;align-items:center;gap:10px;margin:4px 2px 14px}
+.h .logo{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:20px;font-weight:800;color:#fff;
+  box-shadow:0 8px 24px rgba(109,139,255,.5);animation:logoGlow 4.5s ease-in-out infinite alternate}
+@keyframes logoGlow{0%{filter:hue-rotate(0deg) saturate(1);transform:translateY(0)}100%{filter:hue-rotate(35deg) saturate(1.35);transform:translateY(-1px)}}
+.h .ttl{font-weight:700;font-size:18px;line-height:1.1}
+.h .sub{color:var(--mut);font-size:12px}
+.card{background:var(--card);backdrop-filter:blur(var(--glass)) saturate(var(--sat));-webkit-backdrop-filter:blur(var(--glass)) saturate(var(--sat));
+  border:1px solid var(--bd);border-radius:18px;padding:16px;margin:0 0 12px;
+  box-shadow:var(--shadow)}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,.08);border:1px solid var(--bd)}
+.pill.ok{color:var(--ok);background:rgba(55,211,155,.12);border-color:rgba(55,211,155,.25)}
+.pill.warn{color:var(--warn);background:rgba(255,207,92,.10);border-color:rgba(255,207,92,.25)}
+.pill.err{color:var(--err);background:rgba(255,107,129,.10);border-color:rgba(255,107,129,.25)}
+label.lab{display:block;font-size:12px;color:var(--mut);margin:12px 2px 6px}
+input,textarea,select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--bd);color:var(--tx);
+  border-radius:13px;padding:13px 14px;font-size:15px;outline:none;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);background:rgba(255,255,255,.09)}
+textarea{min-height:104px;resize:vertical}
+select{appearance:none;-webkit-appearance:none}
+.folds{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.fchip{padding:9px 13px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;user-select:none;
+  background:rgba(255,255,255,.045);border:1px solid var(--bd);color:var(--mut);transition:.15s}
+.fchip:active{transform:translateY(1px)}
+.fchip.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent;
+  box-shadow:0 6px 16px rgba(91,140,255,.35)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;cursor:pointer;
+  border-radius:14px;padding:14px;font-size:15px;font-weight:700;color:#fff;margin-top:12px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 22px rgba(109,139,255,.35)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid var(--bd);box-shadow:none;color:var(--tx)}
+.btn.warn{background:linear-gradient(135deg,#ff9a5c,#ff6b81);box-shadow:0 8px 22px rgba(255,107,129,.3)}
+.btn.sm{padding:9px 12px;font-size:13px;margin:0;width:auto;border-radius:11px}
+.btn:disabled{opacity:.5}
+.bar{height:11px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;margin:9px 0;border:1px solid var(--bd)}
+.bar>i{display:block;height:100%;border-radius:999px;position:relative;overflow:hidden;
+  background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 14px rgba(91,140,255,.55);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.bar>i::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:translateX(-100%);animation:shimmer 1.6s linear infinite}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+.job{padding:13px;border:1px solid var(--bd);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.03)}
+.job .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.acc:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:8px;box-shadow:0 0 8px var(--ok)}
+.msg{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:11px;display:none}
+.msg.show{display:block}
+.msg.e{color:var(--err);background:rgba(255,107,129,.10);border:1px solid rgba(255,107,129,.25)}
+.msg.s{color:var(--ok);background:rgba(55,211,155,.10);border:1px solid rgba(55,211,155,.25)}
+.msg.i{color:var(--mut);background:rgba(255,255,255,.05);border:1px solid var(--bd)}
+.logline{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--mut);padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.logline b{color:var(--tx);font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:14px}
+.screen{display:none;animation:fade .25s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tip{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.45}
+.code{font-family:ui-monospace,monospace;background:rgba(255,255,255,.08);padding:4px 9px;border-radius:8px;font-size:14px;letter-spacing:.5px}
+.copy{cursor:pointer}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;
+  padding:9px 6px calc(9px + env(safe-area-inset-bottom));background:var(--nav-bg);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-top:1px solid var(--bd);z-index:50}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:10px;font-weight:600;
+  text-decoration:none;padding:4px 8px;border-radius:12px;flex:1}
+.nav a .ic{font-size:19px;line-height:1}
+.nav a.on{color:var(--acc)}
+.nav a.on .ic{filter:drop-shadow(0 0 8px rgba(109,139,255,.7))}
+.subgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.subgrid .btn{margin-top:0}
+.skeleton{color:var(--mut);text-align:center;padding:18px}
+</style>
+</head>
+<body>
+
+<div class="h">
+  <div class="logo">S</div>
+  <div>
+    <div class="ttl" id="hdr-name">SendFlow</div>
+    <div class="sub" id="hdr-sub">Панель управления</div>
+  </div>
+</div>
+
+<!-- ГЛАВНАЯ -->
+<div class="screen active" id="s-home">
+  <div class="card">
+    <div class="row"><span class="mut">Подписка</span><span id="home-sub" class="pill">—</span></div>
+    <div class="row"><span class="mut">Аккаунтов</span><b id="home-acc">0</b></div>
+    <div class="row"><span class="mut">Активных рассылок</span><b id="home-jobs">0</b></div>
+  </div>
+  <div class="card">
+    <h2>Быстрые действия</h2>
+    <div class="grid2">
+      <button class="btn" onclick="go('broadcast')">📣 Рассылка</button>
+      <button class="btn ghost" onclick="go('monitor')">📊 Мониторинг</button>
+      <button class="btn ghost" onclick="go('accounts')">👤 Аккаунты</button>
+      <button class="btn ghost" onclick="go('sub')">⭐️ Подписка</button>
+    </div>
+  </div>
+</div>
+
+<!-- РАССЫЛКА -->
+<div class="screen" id="s-broadcast">
+  <div class="card" id="bc-locked" style="display:none">
+    <div class="empty">🔒 Для запуска рассылки нужна активная подписка.</div>
+    <button class="btn" onclick="go('sub')">Оформить подписку</button>
+  </div>
+  <div class="card" id="bc-noacc" style="display:none">
+    <div class="empty">📱 Сначала добавь хотя бы один аккаунт.</div>
+    <button class="btn" onclick="go('accounts')">Добавить аккаунт</button>
+  </div>
+  <div class="card" id="bc-form">
+    <h2>📣 Новая рассылка</h2>
+    <label class="lab">Текст сообщения</label>
+    <textarea id="bc-text" placeholder="Привет! **жирный**, __подчёркнутый__ …"></textarea>
+    <div class="tip">Форматирование: <b>**жирный**</b>, __подчёркнутый__, ~~зачёркнутый~~, `код`. Премиум-эмодзи и фото/видео — отправь сообщение боту напрямую, оно уйдёт 1-в-1.</div>
+    <label class="lab">Куда отправлять <span class="mut" style="font-weight:400">(можно несколько папок)</span></label>
+    <div id="bc-folds" class="folds"><div class="tip">Загружаю папки…</div></div>
+    <div class="tip" id="bc-fold-tip">Загружаю папки…</div>
+    <div class="grid2">
+      <div><label class="lab">Задержка (сек)</label><input id="bc-delay" type="number" inputmode="numeric" value="30" min="3"></div>
+      <div><label class="lab">Циклов</label><input id="bc-cycles" type="number" inputmode="numeric" value="1" min="1"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span><b>🔓 Авто-вступление по ссылкам</b><div class="tip" style="margin:2px 0 0">Если в чате стоит бот-модератор и в его сообщениях есть ссылки или @юзернеймы каналов для вступления — бот сам перейдёт по ним, вступит и отправит сообщение повторно.</div></span>
+      <button class="btn sm" id="bc-autosub" data-on="1" onclick="toggleAutosub()">ВКЛ</button>
+    </div>
+    <label class="lab">🗂 Авто-папка <span class="mut" style="font-weight:400">(необязательно)</span></label>
+    <input id="bc-autofolder" type="text" placeholder="Название папки для всех новых каналов">
+    <div class="tip">Все каналы, на которые подпишемся во время рассылки, сложим в эту папку. Пусто — выключено.</div>
+    <div id="bc-tpls"></div>
+    <button class="btn" id="bc-go" onclick="startBroadcast()">🚀 Запустить рассылку</button>
+    <button class="btn ghost" onclick="saveTemplate()">⭐️ Сохранить в избранное</button>
+    <button class="btn ghost" onclick="sendToBot('broadcast')">🖼 Фото / видео — через бота</button>
+    <div class="tip">Загрузка медиафайлов идёт через чат бота — таково ограничение Telegram. Текстовая рассылка работает прямо здесь.</div>
+    <div class="msg" id="bc-msg"></div>
+  </div>
+</div>
+
+<!-- МОНИТОРИНГ -->
+<div class="screen" id="s-monitor">
+  <div class="card">
+    <h2>📊 Мониторинг рассылок</h2>
+    <div id="mon-list"><div class="skeleton">Загрузка…</div></div>
+  </div>
+</div>
+
+<!-- АККАУНТЫ -->
+<div class="screen" id="s-accounts">
+  <div class="card">
+    <h2>👤 Мои аккаунты</h2>
+    <div id="acc-list"><div class="skeleton">Загрузка…</div></div>
+  </div>
+  <div class="card">
+    <h2>➕ Добавить аккаунт</h2>
+    <div id="acc-step-phone">
+      <label class="lab">Номер телефона</label>
+      <input id="acc-phone" type="tel" inputmode="tel" placeholder="+79991234567">
+      <button class="btn" id="acc-send" onclick="sendCode()">По��учить код</button>
+    </div>
+    <div id="acc-step-code" style="display:none">
+      <label class="lab">Код из Telegram</label>
+      <input id="acc-code" type="text" inputmode="numeric" placeholder="1 2 3 4 5">
+      <button class="btn" id="acc-verify" onclick="verifyCode()">Подтвердить</button>
+      <button class="btn ghost" onclick="resetLogin()">Отмена</button>
+    </div>
+    <div id="acc-step-pass" style="display:none">
+      <label class="lab">Пароль 2FA</label>
+      <input id="acc-pass" type="password" placeholder="Облачный пароль">
+      <button class="btn" id="acc-pverify" onclick="verifyPass()">Войти</button>
+      <button class="btn ghost" onclick="resetLogin()">Отмена</button>
+    </div>
+    <div class="tip">Код приходит в Telegram на этот номер. Данные хранятся только у твоего бота.</div>
+    <div class="msg" id="acc-msg"></div>
+  </div>
+</div>
+
+<!-- ПОДПИСКА -->
+<div class="screen" id="s-sub">
+  <div class="card">
+    <h2>⭐️ Подписка</h2>
+    <div class="row"><span class="mut">Статус</span><span id="sub-status" class="pill">—</span></div>
+    <div class="row"><span class="mut">Цена</span><b id="sub-price">— ⭐️</b></div>
+  </div>
+  <div class="card">
+    <h2>Тарифы</h2>
+    <div class="row"><span class="mut">Бесплатно</span><b id="sub-trial">— дн.</b></div>
+    <div class="row"><span class="mut">На триале аккаунтов</span><b id="sub-trialmax">—</b></div>
+    <div class="row"><span class="mut">На подписке</span><b>Безлимит</b></div>
+    <div class="tip" id="sub-contact" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>🎁 Рефералы</h2>
+    <div class="row"><span class="mut">Приглашено</span><b id="ref-count">0</b></div>
+    <div class="tip" id="ref-note"></div>
+    <div class="row"><span class="code copy" id="ref-link" onclick="cpRef()" style="word-break:break-all">—</span></div>
+    <button class="btn ghost" onclick="cpRef()">📋 Скопировать ссылку</button>
+  </div>
+  <div class="card">
+    <h2>Способ оплаты</h2>
+    <div class="subgrid">
+      <button class="btn" onclick="payStars()">⭐️ Звёздами</button>
+      <button class="btn ghost" onclick="payInfo('card')">💳 Карта РФ</button>
+      <button class="btn ghost" onclick="payInfo('ton')">💎 TON</button>
+      <button class="btn ghost" onclick="payInfo('ua')">🇺🇦 Карта UA</button>
+    </div>
+    <div class="msg" id="pay-msg"></div>
+    <div id="pay-detail" style="display:none;margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ЛОГИ -->
+<div class="screen" id="s-logs">
+  <div class="card">
+    <h2>📜 Логи</h2>
+    <div id="logs-list"><div class="skeleton">Загрузка…</div></div>
+    <button class="btn ghost" onclick="loadLogs()">🔄 Обновить</button>
+  </div>
+</div>
+
+<!-- ЕЩЁ -->
+<div class="screen" id="s-more">
+  <div class="card">
+    <h2>⚙️ Ещё</h2>
+    <button class="btn ghost" onclick="go('sub')">⭐️ Подписка</button>
+    <button class="btn ghost" onclick="go('logs')">📜 Логи</button>
+    <button class="btn ghost" id="more-admin" style="display:none" onclick="go('admin')">🛡 Админ-панель</button>
+  </div>
+  <div class="card">
+    <h2>🎨 Оформление</h2>
+    <div class="mut" style="margin-bottom:8px">Выбери тему интерфейса</div>
+    <div class="grid2">
+      <button class="btn" id="thm-dark" onclick="setTheme('dark')">🌙 Тёмная</button>
+      <button class="btn ghost" id="thm-light" onclick="setTheme('light')">☀️ Светлая</button>
+    </div>
+  </div>
+</div>
+
+<!-- АДМИН -->
+<div class="screen" id="s-admin">
+  <div class="card">
+    <h2>🛡 Админ-панель</h2>
+    <div class="row"><span class="mut">Онлайн / всего юзеров</span><b id="adm-users">0</b></div>
+    <div class="row"><span class="mut">Активных подписок</span><b id="adm-subs">0</b></div>
+    <div class="row"><span class="mut">Из них платных</span><b id="adm-paid">0</b></div>
+    <div class="row"><span class="mut">Аккаунтов всего</span><b id="adm-acc">0</b></div>
+    <div class="row"><span class="mut">Активных рассылок</span><b id="adm-bc">0</b></div>
+    <div class="row"><span class="mut">Выручка за 30 дн.</span><b id="adm-rev30">0 ⭐️</b></div>
+    <div class="row"><span class="mut">Выручка всего</span><b id="adm-revall">0 ⭐️</b></div>
+  </div>
+  <div class="card">
+    <h2>Пользователи</h2>
+    <div id="adm-users-list"><div class="skeleton">Загрузка…</div></div>
+  </div>
+  <div class="card">
+    <h2>Аккаунты</h2>
+    <div id="adm-acc-list"><div class="skeleton">Загрузка…</div></div>
+  </div>
+  <div class="card">
+    <h2>🎛 Управление юзером</h2>
+    <label class="lab">ID или @username</label>
+    <input id="adm-target" type="text" placeholder="123456 или @user">
+    <div class="grid2">
+      <div><label class="lab">Дней</label><input id="adm-days" type="number" value="30" min="1"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn sm" onclick="admGive()" style="width:100%">🎁 Выдать</button></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="btn sm ghost" onclick="admTake()">🚫 Забрать</button>
+      <button class="btn sm ghost" onclick="admInfo()">🔎 Профиль / логи</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="btn sm warn" onclick="admBan()">⛔ Забанить</button>
+      <button class="btn sm ghost" onclick="admUnban()">✅ Разбанить</button>
+    </div>
+    <div class="msg" id="adm-info" style="margin-top:10px"></div>
+    <div class="msg" id="adm-msg"></div>
+  </div>
+  <div class="card">
+    <h2>📦 Массовая выдача подписки</h2>
+    <label class="lab">Список ID / @username <span class="mut" style="font-weight:400">(через пробел, запятую или с новой строки)</span></label>
+    <textarea id="adm-mass-ids" placeholder="123456 789012 @user3 …"></textarea>
+    <div class="grid2">
+      <div><label class="lab">Дней каждому</label><input id="adm-mass-days" type="number" value="30" min="1"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn sm" onclick="admMassGive()" style="width:100%">📦 Выдать всем</button></div>
+    </div>
+    <div class="msg" id="adm-mass-msg"></div>
+  </div>
+  <div class="card">
+    <h2>📢 Сообщение всем</h2>
+    <textarea id="adm-announce" placeholder="Текст рассылки всем…"></textarea>
+    <button class="btn" onclick="admAnnounce()">📢 Отправить всем</button>
+    <div class="msg" id="adm-ann-msg"></div>
+  </div>
+  <div class="card">
+    <h2>🧾 Логи действий админов</h2>
+    <div id="adm-actions"><div class="skeleton">Загрузка…</div></div>
+  </div>
+</div>
+
+<div class="nav">
+  <a data-s="home" class="on" onclick="go('home')"><span class="ic">🏠</span>Главная</a>
+  <a data-s="broadcast" onclick="go('broadcast')"><span class="ic">📣</span>Рассылка</a>
+  <a data-s="monitor" onclick="go('monitor')"><span class="ic">📊</span>Монитор</a>
+  <a data-s="accounts" onclick="go('accounts')"><span class="ic">👤</span>Аккаунты</a>
+  <a data-s="more" onclick="go('more')"><span class="ic">⚙️</span>Ещё</a>
+</div>
+
+<script>
+// API_BASE: если фронт лежит на netlify, а бэкенд на туннеле — открывай ссылку с ?api=https://your-tunnel.example
+const API_BASE = (new URLSearchParams(location.search)).get("api") || "";
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if(tg){ try{ tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#0a0c11'); }catch(e){} }
+let STATE = null, FOLDERS = null, CUR = 'home', loginStep = null, foldersLoaded = false;
+const q = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(path, extra){
+  try{
+    const r = await fetch(API_BASE + path, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(Object.assign({initData: (tg && tg.initData) || ''}, extra||{}))
+    });
+    let d = {}; try{ d = await r.json(); }catch(e){}
+    if(d && typeof d==='object') d._status = r.status;
+    return d;
+  }catch(e){ return {ok:false, error:'network', message:'Нет связи с ботом. Открой мини апп через бота.'}; }
+}
+
+function go(name){
+  CUR = name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = q('#s-'+name); if(el) el.classList.add('active');
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on', a.dataset.s===name || (name==='logs'&&a.dataset.s==='more') || (name==='sub'&&a.dataset.s==='more') || (name==='admin'&&a.dataset.s==='more')));
+  window.scrollTo(0,0);
+  if(name==='broadcast') loadFolders();
+  if(name==='monitor') renderMonitor();
+  if(name==='accounts') renderAccounts();
+  if(name==='sub') renderSub();
+  if(name==='logs') loadLogs();
+  if(name==='admin') loadAdmin();
+}
+
+function renderHome(){
+  if(!STATE) return;
+  q('#hdr-name').textContent = STATE.bot_name || 'SendFlow';
+  const sub = q('#home-sub');
+  if(STATE.is_admin){ sub.textContent='Админ'; sub.className='pill ok'; }
+  else if(STATE.subscribed){ sub.textContent = subLeft(); sub.className='pill ok'; }
+  else { sub.textContent='Нет подписки'; sub.className='pill err'; }
+  q('#home-acc').textContent = STATE.account_count||0;
+  const active = (STATE.jobs||[]).filter(j=>j.status==='running'||j.status==='paused').length;
+  q('#home-jobs').textContent = active;
+  q('#more-admin').style.display = STATE.is_admin ? 'flex' : 'none';
+}
+
+function subLeft(){
+  if(!STATE || !STATE.expires_at) return 'активна';
+  const d = new Date(STATE.expires_at), now = new Date();
+  const ms = d - now; if(ms<=0) return 'истекла';
+  const days = Math.floor(ms/86400000), hrs = Math.floor((ms%86400000)/3600000);
+  return days>0 ? ('ещё '+days+' дн.') : ('ещё '+hrs+' ч.');
+}
+
+/* ===== РАССЫЛКА ===== */
+async function loadFolders(){
+  const hasAccess = STATE && STATE.has_access;
+  const hasAcc = STATE && STATE.account_count>0;
+  q('#bc-locked').style.display = hasAccess ? 'none':'block';
+  q('#bc-noacc').style.display = (hasAccess && !hasAcc) ? 'block':'none';
+  q('#bc-form').style.display = (hasAccess && hasAcc) ? 'block':'none';
+  if(!(hasAccess && hasAcc)) return;
+  if(foldersLoaded) return;
+  const tip = q('#bc-fold-tip');
+  const box = q('#bc-folds');
+  const d = await api('/api/folders', {});
+  FOLDERS = (d && d.folders) || [];
+  let html = '<div class="fchip on" data-id="all" onclick="toggleFold(this)">📨 Все чаты</div>';
+  FOLDERS.forEach(f=>{
+    html += '<div class="fchip" data-id="'+f.id+'" onclick="toggleFold(this)">📁 '+esc(f.title||('Папка '+f.id))+'</div>';
+  });
+  box.innerHTML = html;
+  tip.textContent = FOLDERS.length ? 'Можно выбрать несколько папок. Рассылка пойдёт СТРОГО по выбранным.' : 'Папки не найдены — доступна рассылка по всем чатам.';
+  foldersLoaded = true;
+}
+
+function toggleFold(el){
+  const box = q('#bc-folds');
+  const allChip = box.querySelector('.fchip[data-id="all"]');
+  if(el.dataset.id === 'all'){
+    box.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));
+    el.classList.add('on');
+  } else {
+    if(allChip) allChip.classList.remove('on');
+    el.classList.toggle('on');
+    const anyOn = [...box.querySelectorAll('.fchip')].some(c=>c.dataset.id!=='all' && c.classList.contains('on'));
+    if(!anyOn && allChip) allChip.classList.add('on');
+  }
+}
+
+async function startBroadcast(){
+  const text = q('#bc-text').value.trim();
+  const box = q('#bc-folds');
+  const allChip = box.querySelector('.fchip[data-id="all"]');
+  const allOn = allChip && allChip.classList.contains('on');
+  const folders = allOn ? [] : [...box.querySelectorAll('.fchip.on')].map(c=>c.dataset.id).filter(id=>id!=='all');
+  const delay = parseInt(q('#bc-delay').value)||30;
+  const cycles = parseInt(q('#bc-cycles').value)||1;
+  if(!text){ showMsg('bc-msg','e','Введи текст сообщения.'); return; }
+  if(!allOn && !folders.length){ showMsg('bc-msg','e','Выбери хотя бы одну папку или «Все чаты».'); return; }
+  const btn = q('#bc-go'); btn.disabled=true; btn.textContent='Запускаю…';
+  const asb = q('#bc-autosub'); const autosub = !asb || asb.dataset.on==='1';
+  const autofolder = (q('#bc-autofolder').value||'').trim();
+  const d = await api('/api/action', {action:'start', text, folders, delay, cycles, autosub, autofolder});
+  btn.disabled=false; btn.textContent='🚀 Запустить рассылку';
+  if(d && d.ok){
+    STATE = d; renderAll();
+    showMsg('bc-msg','s','Рассылка запущена! Открываю мониторинг…');
+    if(tg && tg.HapticFeedback) try{tg.HapticFeedback.notificationOccurred('success')}catch(e){}
+    setTimeout(()=>go('monitor'), 600);
+  } else {
+    const m = {no_sub:'Нужна активная подписка.', no_accounts:'Сначала добавь аккаунт.', no_text:'Введи текст.'}[d&&d.error] || (d&&d.message) || 'Не удалось запустить.';
+    showMsg('bc-msg','e',m);
+  }
+}
+
+function toggleAutosub(){
+  const b=q('#bc-autosub'); const on=b.dataset.on==='1';
+  b.dataset.on=on?'0':'1'; b.textContent=on?'ВЫКЛ':'ВКЛ'; b.className='btn sm'+(on?' ghost':'');
+}
+function renderTemplates(){
+  const box=q('#bc-tpls'); if(!box) return;
+  const t=(STATE&&STATE.templates)||[];
+  if(!t.length){ box.innerHTML=''; return; }
+  box.innerHTML='<label class="lab">⭐️ Избранные шаблоны</label>'+t.map(x=>`<div class="acc"><span>📨 <b>${esc(x.name)}</b></span><span><button class="btn sm" onclick="useTemplate(${x.id})">Вставить</button> <button class="btn sm warn" onclick="delTemplate(${x.id})">🗑</button></span></div>`).join('');
+}
+function useTemplate(id){
+  const t=((STATE&&STATE.templates)||[]).find(x=>x.id===id);
+  if(t){ q('#bc-text').value=t.text||''; showMsg('bc-msg','s','Шаблон вставлен — проверь и запусти.'); window.scrollTo(0,0); }
+}
+async function saveTemplate(){
+  const text=q('#bc-text').value.trim();
+  if(!text){ showMsg('bc-msg','e','Введи текст, чтобы сохранить шаблон.'); return; }
+  let name='Шаблон'; try{ name=(prompt('Название шаблона:','Мой шаблон')||'Шаблон').trim()||'Шаблон'; }catch(e){}
+  const delay=parseInt(q('#bc-delay').value)||30; const cycles=parseInt(q('#bc-cycles').value)||1;
+  const asb=q('#bc-autosub'); const autosub=!asb||asb.dataset.on==='1';
+  const autofolder=(q('#bc-autofolder').value||'').trim();
+  const d=await api('/api/action',{action:'save_template',name,text,delay,cycles,autosub,autofolder});
+  if(d&&d.ok){ STATE=d; renderTemplates(); showMsg('bc-msg','s','Шаблон «'+name+'» сохранён.'); }
+  else showMsg('bc-msg','e',(d&&d.message)||'Не удалось сохранить.');
+}
+async function delTemplate(id){
+  const d=await api('/api/action',{action:'del_template',id});
+  if(d&&d.ok){ STATE=d; renderTemplates(); }
+}
+
+/* ===== МОНИТОРИНГ ===== */
+function renderMonitor(){
+  const box = q('#mon-list');
+  const jobs = (STATE && STATE.jobs) || [];
+  if(!jobs.length){ box.innerHTML = '<div class="empty">Пока нет рассылок.<br>Создай первую во вкла��ке «Рассылка».</div>'; return; }
+  const head = {running:'▶️ Идёт', paused:'⏸ Пауза', stopped:'⛔ Остановлена', done:'✅ Завершена'};
+  box.innerHTML = jobs.slice().reverse().map(j=>{
+    let ctrl = '';
+    if(j.status==='running') ctrl = `<button class="btn sm ghost" onclick="jobAct(${j.id},'pause')">⏸ Пауза</button><button class="btn sm warn" onclick="jobAct(${j.id},'stop')">⛔ Стоп</button>`;
+    else if(j.status==='paused') ctrl = `<button class="btn sm" onclick="jobAct(${j.id},'resume')">▶️ Продолжить</button><button class="btn sm warn" onclick="jobAct(${j.id},'stop')">⛔ Стоп</button>`;
+    return `<div class="job">
+      <div class="top"><b>${esc(j.name)}</b><span class="pill">${head[j.status]||j.status}</span></div>
+      <div class="bar"><i style="width:${j.pct||0}%"></i></div>
+      <div class="mut">📂 ${esc(j.target||'Все чаты')} · 🔁 циклов ${j.cycles||1}</div>
+      <div class="mut">${j.done||0} / ${j.total||0} · ${j.pct||0}% · ⏳ ${esc(j.eta||'—')}</div>
+      ${j.error?`<div class="mut" style="color:var(--err);margin-top:5px">⚠️ ${esc(j.error)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:10px">${ctrl}</div>
+    </div>`;
+  }).join('');
+}
+async function jobAct(id, action){
+  const d = await api('/api/action', {action, job_id:id});
+  if(d && d.ok){ STATE = d; renderMonitor(); renderHome(); }
+}
+
+/* ===== АККАУНТЫ ===== */
+function renderAccounts(){
+  const box = q('#acc-list');
+  const accs = (STATE && STATE.accounts) || [];
+  if(!accs.length){ box.innerHTML = '<div class="empty">Аккаунтов пока нет. Добавь первый ниже 👇</div>'; return; }
+  box.innerHTML = accs.map(a=>`<div class="acc">
+      <span><span class="dot"></span><b>${esc(a.phone)}</b></span>
+      <button class="btn sm warn" onclick="delAcc(${a.id})">🗑 Удалить</button>
+    </div>`).join('');
+}
+async function delAcc(id){
+  if(tg && tg.showConfirm){ tg.showConfirm('Удалить этот аккаунт?', async(ok)=>{ if(ok) await doDel(id); }); }
+  else if(confirm('Удалить аккаунт?')) await doDel(id);
+}
+async function doDel(id){
+  const d = await api('/api/account/delete', {id});
+  if(d && d.ok){ await refresh(); renderAccounts(); showMsg('acc-msg','s','Аккаунт удалён.'); }
+  else showMsg('acc-msg','e',(d&&d.message)||'Не удалось удалить.');
+}
+async function sendCode(){
+  const phone = q('#acc-phone').value.trim();
+  if(!phone){ showMsg('acc-msg','e','Введи номер телефона.'); return; }
+  const b=q('#acc-send'); b.disabled=true; b.textContent='Отправляю…';
+  const d = await api('/api/account/login', {step:'send_code', phone});
+  b.disabled=false; b.textContent='Получить код';
+  if(d && d.ok && d.step==='code'){ loginStep='code'; swapLogin('code'); showMsg('acc-msg','i',d.message||'Код отправлен.'); }
+  else showMsg('acc-msg','e',(d&&d.message)||'Ошибка отправки кода.');
+}
+async function verifyCode(){
+  const code = q('#acc-code').value.trim();
+  if(!code){ showMsg('acc-msg','e','Введи код.'); return; }
+  const b=q('#acc-verify'); b.disabled=true; b.textContent='Проверяю…';
+  const d = await api('/api/account/login', {step:'verify_code', code});
+  b.disabled=false; b.textContent='Подтвердить';
+  if(d && d.ok && d.done){ finishLogin(d.message); }
+  else if(d && d.ok && d.step==='password'){ loginStep='password'; swapLogin('pass'); showMsg('acc-msg','i',d.message||'Введи пароль 2FA.'); }
+  else showMsg('acc-msg','e',(d&&d.message)||'Неверный код.');
+}
+async function verifyPass(){
+  const password = q('#acc-pass').value;
+  if(!password){ showMsg('acc-msg','e','Введи пароль.'); return; }
+  const b=q('#acc-pverify'); b.disabled=true; b.textContent='Вхожу…';
+  const d = await api('/api/account/login', {step:'password', password});
+  b.disabled=false; b.textContent='Войти';
+  if(d && d.ok && d.done){ finishLogin(d.message); }
+  else showMsg('acc-msg','e',(d&&d.message)||'Неверный пароль.');
+}
+async function finishLogin(msg){
+  resetLogin();
+  q('#acc-phone').value=''; q('#acc-code').value=''; q('#acc-pass').value='';
+  await refresh(); renderAccounts();
+  showMsg('acc-msg','s', msg||'Аккаунт добавлен!');
+  if(tg && tg.HapticFeedback) try{tg.HapticFeedback.notificationOccurred('success')}catch(e){}
+}
+function swapLogin(which){
+  q('#acc-step-phone').style.display = which==='phone'?'block':'none';
+  q('#acc-step-code').style.display = which==='code'?'block':'none';
+  q('#acc-step-pass').style.display = which==='pass'?'block':'none';
+}
+function resetLogin(){ loginStep=null; swapLogin('phone'); }
+
+/* ===== ПОДПИСКА ===== */
+function renderSub(){
+  if(!STATE) return;
+  const st = q('#sub-status');
+  if(STATE.is_admin){ st.textContent='Админ'; st.className='pill ok'; }
+  else if(STATE.subscribed){ st.textContent=subLeft(); st.className='pill ok'; }
+  else { st.textContent='Нет подписки'; st.className='pill err'; }
+  q('#sub-price').textContent = (STATE.price_stars||0)+' ⭐️';
+  if(q('#sub-trial')) q('#sub-trial').textContent = (STATE.free_days||0)+' дн.';
+  if(q('#sub-trialmax')) q('#sub-trialmax').textContent = (STATE.trial_max||0);
+  if(q('#sub-contact')) q('#sub-contact').innerHTML = STATE.owner_contact ? ('По оплате и вопросам: <a href="'+esc(STATE.owner_contact_url||'#')+'" style="color:var(--acc)">'+esc(STATE.owner_contact)+'</a>') : '';
+  if(q('#ref-count')) q('#ref-count').textContent = STATE.ref_count||0;
+  if(q('#ref-note')) q('#ref-note').textContent = 'За каждого друга по твоей ссылке +'+(STATE.ref_hours||0)+' ч подписки.';
+  if(q('#ref-link')) q('#ref-link').textContent = STATE.ref_link || 'ссылка доступна в боте';
+}
+function cpRef(){ const l = STATE && STATE.ref_link; if(l) cp(l); else showMsg('pay-msg','i','Ссылка доступна в боте.'); }
+async function payStars(){
+  showMsg('pay-msg','i','Готовлю счёт…');
+  const d = await api('/api/invoice', {});
+  if(d && d.ok && d.link && tg && tg.openInvoice){
+    hideMsg('pay-msg');
+    tg.openInvoice(d.link, (status)=>{
+      if(status==='paid'){ showMsg('pay-msg','s','Оплачено! Подписка активирована.'); setTimeout(refresh,1500); }
+      else if(status==='failed') showMsg('pay-msg','e','Оплата не прошла.');
+    });
+  } else if(d && d.ok && d.link){
+    if(tg && tg.openTelegramLink) tg.openTelegramLink(d.link); else window.open(d.link,'_blank');
+  } else {
+    showMsg('pay-msg','e',(d&&d.message)||'Не удалось создать счёт. Попробуй через бота.');
+  }
+}
+async function payInfo(method){
+  hideMsg('pay-msg');
+  const det = q('#pay-detail'); det.style.display='block'; det.innerHTML='<div class="skeleton">Загрузка…</div>';
+  const d = await api('/api/pay', {method});
+  if(!(d && d.ok)){ det.innerHTML='<div class="mut">Не удалось загрузить.</div>'; return; }
+  const i = d.info||{};
+  let html = `<b>${esc(i.title)}</b><div class="mut" style="margin:6px 0">Сумма: подписка на ${d.days} дн.</div>`;
+  if(i.card) html += `<div class="row"><span class="mut">Карта</span><span class="code copy" onclick="cp('${esc(i.card)}')">${esc(i.card)}</span></div>`;
+  if(i.holder) html += `<div class="row"><span class="mut">Получатель</span><b>${esc(i.holder)}</b></div>`;
+  html += `<div class="tip" style="margin-top:8px">${esc(i.note)}</div>`;
+  det.innerHTML = html;
+}
+function cp(t){ try{ navigator.clipboard.writeText(t); if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('light'); showMsg('pay-msg','s','Скопировано: '+t); }catch(e){} }
+
+/* ===== ЛОГИ ===== */
+async function loadLogs(){
+  const box = q('#logs-list'); box.innerHTML='<div class="skeleton">Загрузка…</div>';
+  const d = await api('/api/logs', {});
+  if(d && d.error==='network'){ box.innerHTML='<div class="empty">⚠️ Нет связи с ботом. Открой мини апп кнопкой внутри бота.</div>'; return; }
+  const active = (d && d.active) || [];
+  const logs = (d && d.logs) || [];
+  let html = '';
+  if(active.length){
+    html += active.map(a=>`<div class="active-box">
+      <div class="active-h">🚀 ${esc(a.job||'Рассылка')} <span class="pill ok">цикл ${esc(a.cycle)}/${esc(a.cycles)}</span></div>
+      <div class="active-row">📍 Сейчас шлётся в: <b>${esc(a.cur)}</b></div>
+      <div class="active-row">➡️ Следующий: <b>${esc(a.next)}</b></div>
+      <div class="active-row dim">✉️ ${esc(a.phone)} — отправлено ${esc(a.sent)}, ошибок ${esc(a.failed)}</div>
+    </div>`).join('');
+  }
+  if(!logs.length && !active.length){ box.innerHTML='<div class="empty">Пока пусто.</div>'; return; }
+  html += logs.map(l=>`<div class="logline"><b>${esc(l.ts)}</b> ${esc(l.text)}</div>`).join('');
+  box.innerHTML = html;
+}
+
+/* ===== АДМИН ===== */
+const ADM_ACT_NAMES={give:'выдал подписку',take:'забрал подписку',massgive:'массовая выдача',ban:'забанил',unban:'разбанил',announce:'рассылка всем'};
+async function loadAdmin(){
+  const d = await api('/api/admin', {});
+  if(!(d && d.ok)){ q('#adm-users-list').innerHTML='<div class="empty">Доступно только админу.</div>'; return; }
+  q('#adm-users').textContent = d.users_count||0;
+  q('#adm-subs').textContent = d.active_subs||0;
+  if(q('#adm-paid')) q('#adm-paid').textContent = d.paid_subs||0;
+  q('#adm-acc').textContent = d.accounts_count||0;
+  if(q('#adm-bc')) q('#adm-bc').textContent = d.active_broadcasts||0;
+  if(q('#adm-rev30')) q('#adm-rev30').textContent = (d.revenue_30d||0)+' ⭐️';
+  if(q('#adm-revall')) q('#adm-revall').textContent = (d.revenue_total||0)+' ⭐️';
+  q('#adm-users-list').innerHTML = (d.users||[]).map(u=>`<div class="acc">
+      <span>${u.banned?'⛔':(u.subscribed?'✅':'▫️')} <b>${esc(u.name||u.id)}</b> <span class="mut">${u.username?('@'+esc(u.username)):''}</span></span>
+      <span class="mut code">${u.id}</span></div>`).join('') || '<div class="empty">Пусто.</div>';
+  q('#adm-acc-list').innerHTML = (d.accounts||[]).map(a=>`<div class="acc">
+      <span><span class="dot"></span><b>${esc(a.phone)}</b></span>
+      <span class="mut">владелец <span class="code">${a.owner}</span></span></div>`).join('') || '<div class="empty">Пусто.</div>';
+  if(q('#adm-actions')) q('#adm-actions').innerHTML = (d.actions||[]).map(a=>`<div class="logline"><b>${esc(a.ts)}</b> ${esc(ADM_ACT_NAMES[a.action]||a.action)}${a.target?(' → <span class="code">'+esc(a.target)+'</span>'):''} ${a.detail?('<span class="mut">'+esc(a.detail)+'</span>'):''}</div>`).join('') || '<div class="empty">Пока нет действий.</div>';
+}
+async function admGive(){
+  const target=q('#adm-target').value.trim(); const days=parseInt(q('#adm-days').value)||0;
+  if(!target||days<1){ showMsg('adm-msg','e','Укажи ID/@username и число дней.'); return; }
+  const d=await api('/api/admin',{op:'give',target,days});
+  if(d&&d.ok){ showMsg('adm-msg','s','Подписка выдана.'); loadAdmin(); } else showMsg('adm-msg','e',(d&&d.message)||'Не удалось.');
+}
+async function admTake(){
+  const target=q('#adm-target').value.trim();
+  if(!target){ showMsg('adm-msg','e','Укажи ID/@username.'); return; }
+  const d=await api('/api/admin',{op:'take',target});
+  if(d&&d.ok){ showMsg('adm-msg','s','Подписка снята.'); loadAdmin(); } else showMsg('adm-msg','e',(d&&d.message)||'Не удалось.');
+}
+async function admBan(){
+  const target=q('#adm-target').value.trim();
+  if(!target){ showMsg('adm-msg','e','Укажи ID/@username.'); return; }
+  const d=await api('/api/admin',{op:'ban',target});
+  if(d&&d.ok){ showMsg('adm-msg','s','Юзер забанен.'); loadAdmin(); } else showMsg('adm-msg','e',(d&&d.message)||'Не удалось.');
+}
+async function admUnban(){
+  const target=q('#adm-target').value.trim();
+  if(!target){ showMsg('adm-msg','e','Укажи ID/@username.'); return; }
+  const d=await api('/api/admin',{op:'unban',target});
+  if(d&&d.ok){ showMsg('adm-msg','s','Юзер разбанен.'); loadAdmin(); } else showMsg('adm-msg','e',(d&&d.message)||'Не удалось.');
+}
+async function admInfo(){
+  const target=q('#adm-target').value.trim();
+  if(!target){ showMsg('adm-msg','e','Укажи ID/@username.'); return; }
+  const box=q('#adm-info'); box.className='msg show i'; box.textContent='Загрузка…';
+  const d=await api('/api/admin',{op:'userinfo',target});
+  if(d&&d.ok&&d.info){
+    const i=d.info;
+    let h=`<b>Профиль ${esc(i.id)}</b><br>Подписка: ${i.subscribed?('активна'+(i.expires?(' до '+esc(i.expires)):'')):'нет'}${i.banned?' · <span style="color:var(--err)">забанен</span>':''}<br>Аккаунтов: ${i.accounts||0}`;
+    if((i.logs||[]).length){ h+='<br><br><b>Логи:</b><br>'+i.logs.map(l=>esc(l)).join('<br>'); }
+    box.className='msg show i'; box.innerHTML=h;
+  } else { box.className='msg show e'; box.textContent=(d&&d.message)||'Не найдено.'; }
+}
+async function admMassGive(){
+  const ids=q('#adm-mass-ids').value.trim(); const days=parseInt(q('#adm-mass-days').value)||0;
+  if(!ids||days<1){ showMsg('adm-mass-msg','e','Вставь список ID и число дней.'); return; }
+  const d=await api('/api/admin',{op:'massgive',ids,days});
+  if(d&&d.ok){ showMsg('adm-mass-msg','s','Выдано всем из списка.'); loadAdmin(); } else showMsg('adm-mass-msg','e',(d&&d.message)||'Не удалось.');
+}
+async function admAnnounce(){
+  const text=q('#adm-announce').value.trim();
+  if(!text){ showMsg('adm-ann-msg','e','Введи текст.'); return; }
+  const d=await api('/api/admin',{op:'announce',text});
+  if(d&&d.ok){ showMsg('adm-ann-msg','s','Отправлено всем.'); q('#adm-announce').value=''; loadAdmin(); } else showMsg('adm-ann-msg','e',(d&&d.message)||'Не удалось.');
+}
+
+/* ===== ОБЩЕЕ ===== */
+function showMsg(id, kind, text){ const m=q('#'+id); m.className='msg show '+kind; m.textContent=text; }
+function hideMsg(id){ const m=q('#'+id); m.className='msg'; }
+function sendToBot(action){
+  if(tg && tg.sendData){ tg.sendData(JSON.stringify({action})); }
+  else showMsg('bc-msg','i','Открой эту функцию через бота.');
+}
+function renderAll(){ renderHome(); renderTemplates(); if(CUR==='monitor') renderMonitor(); if(CUR==='accounts') renderAccounts(); if(CUR==='sub') renderSub(); if(CUR==='broadcast') loadFolders(); }
+
+async function refresh(){
+  const d = await api('/api/state', {});
+  if(d && d.ok){ STATE = d; renderAll(); }
+}
+
+function applyTheme(t){
+  const light=(t==='light'); document.body.classList.toggle('light',light);
+  try{ localStorage.setItem('sf_theme',t); }catch(e){}
+  const dk=q('#thm-dark'), lt=q('#thm-light');
+  if(dk) dk.className='btn'+(light?' ghost':''); if(lt) lt.className='btn'+(light?'':' ghost');
+  if(tg && tg.setHeaderColor){ try{ tg.setHeaderColor(light?'#dde4f2':'#0a0c11'); }catch(e){} }
+}
+function setTheme(t){ applyTheme(t); if(tg&&tg.HapticFeedback)try{tg.HapticFeedback.impactOccurred('light')}catch(e){} }
+async function boot(){
+  try{ applyTheme(localStorage.getItem('sf_theme')||'dark'); }catch(e){}
+  const d = await api('/api/auth/verify', {});
+  if(d && d.ok){ STATE = d; renderAll(); }
+  else { q('#hdr-sub').textContent = (d&&d.message) || 'Открой мини апп через бота'; }
+  setInterval(()=>{ if(loginStep) return; refresh(); }, 5000);
+}
+/* Нижняя кнопка основного канала (единственное добавление в мини-апп). */
+function syncChannelBtn(){
+  try{
+    var url = (STATE && STATE.required_channel_url) ? STATE.required_channel_url : '';
+    var b = q('#sf-channel-btn');
+    if(!b) return;
+    if(url){ b.style.display='flex'; b.onclick=function(){ if(tg&&tg.openTelegramLink){ try{tg.openTelegramLink(url);return;}catch(e){} } window.open(url,'_blank'); }; }
+    else { b.style.display='none'; }
+  }catch(e){}
+}
+var _origRenderAll = renderAll;
+renderAll = function(){ _origRenderAll(); syncChannelBtn(); };
+boot();
+</script>
+<a id="sf-channel-btn" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;background:linear-gradient(135deg,#2aabee,#229ed9);color:#fff;font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 6px 18px rgba(34,158,217,.4);cursor:pointer;">📢 Наш канал</a>
+</body>
+</html>
